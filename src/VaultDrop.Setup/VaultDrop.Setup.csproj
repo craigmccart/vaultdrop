@@ -20,7 +20,7 @@
     <ProjectReference Include="..\VaultDrop.Broker\VaultDrop.Broker.csproj"
                       ReferenceOutputAssembly="false"
                       Private="false" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
   </ItemGroup>
 
   <!-- Publish one reviewed Broker executable, embed only that file, and bind its
