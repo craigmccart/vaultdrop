@@ -10,9 +10,9 @@
       },
       "Microsoft.Windows.SDK.NET.Ref": {
         "type": "Direct",
-        "requested": "[10.0.26100.84, 10.0.26100.84]",
-        "resolved": "10.0.26100.84",
-        "contentHash": "GQj6p+P/oulnUx7P789LRFc0/Uu9y8pV/HGy2j5OK6THMJtMWN7XbDqcHAoDAN+deoPzwtm2f3gijkuF1XvvaA=="
+        "requested": "[10.0.26100.86, 10.0.26100.86]",
+        "resolved": "10.0.26100.86",
+        "contentHash": "+sESvD/72/l6HZizxI3ET9Q0D6KmoziDiAE3YeuK7uxLxZdfRcF4KzQsq0XqTVkdidQxqJfo+ybW4thel7HCqA=="
       },
       "vaultdrop.core": {
         "type": "Project"

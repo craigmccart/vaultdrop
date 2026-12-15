@@ -37,7 +37,7 @@
        explicit references keep the project on the pinned .NET 8 SDK. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.NET.Ref"
-                      Version="[10.0.26100.84]"
+                      Version="[10.0.26100.86]"
                       GeneratePathProperty="true"
                       PrivateAssets="all"
                       ExcludeAssets="all" />
