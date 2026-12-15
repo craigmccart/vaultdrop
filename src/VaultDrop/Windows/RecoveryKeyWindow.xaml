@@ -1,0 +1,36 @@
+<Window x:Class="VaultDrop.Windows.RecoveryKeyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Recover VaultDrop" Width="604" SizeToContent="Height" MinWidth="564"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource BgBrush}"
+        ResizeMode="NoResize" Icon="pack://application:,,,/VaultDrop;component/Assets/vaultdrop.ico">
+  <StackPanel Margin="28,24,28,24">
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <TextBlock Style="{StaticResource Glyph}" FontSize="24" Text="&#xE8D7;"
+                   Foreground="{StaticResource AccentBrush}" Margin="0,0,12,0"/>
+        <TextBlock Style="{StaticResource DialogHeading}" Text="Use your recovery key"/>
+      </StackPanel>
+    <TextBlock Style="{StaticResource BodyText}" Foreground="{StaticResource SubtleBrush}"
+               TextWrapping="Wrap" Margin="0,12,0,20"
+               Text="Enter the 48-digit BitLocker key saved during setup. Unlock once, or set up Windows Hello again for future access on this PC."/>
+    <TextBlock Style="{StaticResource BodyText}" FontSize="13" FontWeight="SemiBold"
+               Text="Recovery key" Margin="0,0,0,7"/>
+    <PasswordBox x:Name="KeyInput" Style="{StaticResource VaultInput}" FontFamily="{StaticResource FontMono}"
+                 FontSize="15" CaretBrush="{StaticResource FgBrush}" PasswordChanged="OnChanged"
+                 AutomationProperties.Name="48-digit recovery key"/>
+    <TextBlock x:Name="Hint" Style="{StaticResource BodyText}" Foreground="{StaticResource MutedBrush}"
+               FontSize="13" Margin="0,8,0,0" Text="48 digits. Spaces and hyphens are accepted."/>
+    <TextBlock x:Name="ErrorText" Style="{StaticResource BodyText}" Foreground="{StaticResource DangerBrush}"
+               TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+    <Rectangle Height="1" Fill="{StaticResource HairlineBrush}" Margin="0,22,0,18"/>
+    <DockPanel>
+      <Button Content="Cancel" Style="{StaticResource VaultButton}" IsCancel="True"/>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="UnlockOnlyButton" Content="Unlock only" Style="{StaticResource VaultButton}"
+                Margin="0,0,8,0" IsEnabled="False" Click="OnUnlockOnly"/>
+        <Button x:Name="ReenrolButton" Content="Unlock and re-enrol Hello" Style="{StaticResource PrimaryButton}"
+                IsDefault="True" IsEnabled="False" Click="OnReenrol"/>
+      </StackPanel>
+    </DockPanel>
+  </StackPanel>
+</Window>

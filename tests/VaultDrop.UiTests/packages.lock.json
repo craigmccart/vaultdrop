@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0-windows7.0": {
+      "vaultdrop": {
+        "type": "Project",
+        "dependencies": {
+          "VaultDrop.Core": "[1.0.0, )"
+        }
+      },
+      "vaultdrop.core": {
+        "type": "Project"
+      }
+    }
+  }
+}

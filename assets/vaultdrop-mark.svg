@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">VaultDrop mark</title>
+  <desc id="desc">A copper vault door with three locking bolts and a descending file arrow.</desc>
+  <rect width="512" height="512" rx="72" fill="#101214"/>
+  <circle cx="242" cy="256" r="151" fill="#171A1D" stroke="#D37945" stroke-width="28"/>
+  <circle cx="242" cy="256" r="118" fill="none" stroke="#34393E" stroke-width="8"/>
+  <g fill="#D37945">
+    <rect x="374" y="144" width="96" height="28" rx="8"/>
+    <rect x="386" y="242" width="84" height="28" rx="8"/>
+    <rect x="374" y="340" width="96" height="28" rx="8"/>
+  </g>
+  <path d="M212 148h60v104h50l-80 80-80-80h50z" fill="#E2E5E8"/>
+  <circle cx="242" cy="363" r="20" fill="#D37945"/>
+  <rect x="232" y="363" width="20" height="50" rx="8" fill="#D37945"/>
+</svg>

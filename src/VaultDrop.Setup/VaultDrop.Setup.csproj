@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\vaultdrop.ico</ApplicationIcon>
+    <AssemblyTitle>VaultDrop Setup</AssemblyTitle>
+    <Product>VaultDrop</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultDrop.Core\VaultDrop.Core.csproj" />
+    <ProjectReference Include="..\VaultDrop.Broker\VaultDrop.Broker.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+  <!-- Publish one reviewed Broker executable, embed only that file, and bind its
+       SHA-256 into Setup's assembly metadata. Setup never trusts or copies an
+       adjacent directory of privileged payloads. -->
+  <PropertyGroup>
+    <EmbeddedBrokerPublishDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\obj\$(Configuration)\$(TargetFramework)\embedded-broker\'))</EmbeddedBrokerPublishDir>
+  </PropertyGroup>
+
+  <Target Name="PrepareEmbeddedBrokerPayload"
+          BeforeTargets="AssignTargetPaths"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="..\VaultDrop.Broker\VaultDrop.Broker.csproj"
+             Targets="Publish"
+             BuildInParallel="false"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;NoRestore=true;PublishDir=$(EmbeddedBrokerPublishDir)" />
+    <Error Condition="!Exists('$(EmbeddedBrokerPublishDir)VaultDrop.Broker.exe')"
+           Text="The self-contained Broker payload was not produced." />
+    <GetFileHash Files="$(EmbeddedBrokerPublishDir)VaultDrop.Broker.exe"
+                 Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_EmbeddedBrokerWithHash" />
+    </GetFileHash>
+    <ItemGroup>
+      <EmbeddedResource Include="$(EmbeddedBrokerPublishDir)VaultDrop.Broker.exe"
+                        LogicalName="VaultDrop.Setup.Payload.VaultDrop.Broker.exe" />
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>VaultDrop.EmbeddedBroker.SHA256</_Parameter1>
+        <_Parameter2>@(_EmbeddedBrokerWithHash->'%(FileHash)')</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+</Project>

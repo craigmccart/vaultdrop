@@ -1,0 +1,279 @@
+<Window x:Class="VaultDrop.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VaultDrop" Width="800" Height="700" MinWidth="640" MinHeight="600"
+        Icon="pack://application:,,,/VaultDrop;component/Assets/vaultdrop.ico"
+        Background="{StaticResource BgBrush}" AllowDrop="True" UseLayoutRounding="True"
+        Drop="OnDrop" DragOver="OnDragOver" DragLeave="OnDragLeave">
+  <Grid Margin="28,12,28,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,12" LastChildFill="False">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Rectangle Width="4" Height="22" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0"/>
+        <TextBlock x:Name="ProductNameText" Style="{StaticResource DisplayText}" FontSize="21" Text="VAULTDROP"/>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button x:Name="RecoveryButton" Click="OnRecovery" Style="{StaticResource QuietButton}" AutomationProperties.Name="Recovery">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Glyph}" Text="&#xE8D7;" Margin="0,0,8,0"/>
+            <TextBlock Text="Recovery"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="SettingsButton" Click="OnMenuSettings" Style="{StaticResource QuietButton}" AutomationProperties.Name="Settings">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" Margin="0,0,8,0"/>
+            <TextBlock Text="Settings"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="MenuButton" Style="{StaticResource IconButton}" Width="40"
+                ToolTip="More options" AutomationProperties.Name="More options" Click="OnMenuButton">
+          <TextBlock Style="{StaticResource Glyph}" Text="&#xE712;"/>
+          <Button.ContextMenu>
+            <ContextMenu x:Name="MainMenu">
+              <MenuItem x:Name="MenuSettingsItem" Header="Settings…" Click="OnMenuSettings"/>
+              <MenuItem x:Name="MenuRecoveryItem" Header="Recovery key…" Click="OnRecovery"/>
+              <MenuItem x:Name="MenuOpenItem" Header="Open vault in Explorer" Click="OnOpen"/>
+              <MenuItem x:Name="MenuLockItem" Header="Lock now" Click="OnLock"/>
+              <Separator/>
+              <MenuItem x:Name="MenuExitItem" Header="Exit" Click="OnMenuExit"/>
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
+      </StackPanel>
+    </DockPanel>
+
+    <!-- The vault mark is drawn in WPF so its bolts can retract behind the door. -->
+    <Border Grid.Row="1" x:Name="Banner" Background="{StaticResource SteelPlate}"
+            BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="6" Padding="20,16">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Canvas Width="112" Height="100" IsHitTestVisible="False" VerticalAlignment="Center">
+          <Rectangle Canvas.Left="74" Canvas.Top="22" Width="36" Height="11" RadiusX="3" RadiusY="3" Fill="{StaticResource SlotBrush}"/>
+          <Rectangle x:Name="Bolt1" Canvas.Left="74" Canvas.Top="23" Width="34" Height="9" RadiusX="2" RadiusY="2" Fill="{StaticResource BoltMetal}">
+            <Rectangle.RenderTransform><TranslateTransform x:Name="Bolt1T"/></Rectangle.RenderTransform>
+          </Rectangle>
+          <Rectangle Canvas.Left="74" Canvas.Top="45" Width="36" Height="11" RadiusX="3" RadiusY="3" Fill="{StaticResource SlotBrush}"/>
+          <Rectangle x:Name="Bolt2" Canvas.Left="74" Canvas.Top="46" Width="34" Height="9" RadiusX="2" RadiusY="2" Fill="{StaticResource BoltMetal}">
+            <Rectangle.RenderTransform><TranslateTransform x:Name="Bolt2T"/></Rectangle.RenderTransform>
+          </Rectangle>
+          <Rectangle Canvas.Left="74" Canvas.Top="68" Width="36" Height="11" RadiusX="3" RadiusY="3" Fill="{StaticResource SlotBrush}"/>
+          <Rectangle x:Name="Bolt3" Canvas.Left="74" Canvas.Top="69" Width="34" Height="9" RadiusX="2" RadiusY="2" Fill="{StaticResource BoltMetal}">
+            <Rectangle.RenderTransform><TranslateTransform x:Name="Bolt3T"/></Rectangle.RenderTransform>
+          </Rectangle>
+          <Ellipse Width="100" Height="100" Fill="{StaticResource SlotBrush}" Stroke="{StaticResource FrameBrush}"/>
+          <Ellipse Canvas.Left="4" Canvas.Top="4" Width="92" Height="92" Fill="{StaticResource SteelPlate}"
+                   Stroke="{StaticResource MachinedRim}" StrokeThickness="5"/>
+          <Ellipse Canvas.Left="13" Canvas.Top="13" Width="74" Height="74" Stroke="{StaticResource FrameBrush}" StrokeThickness="2" StrokeDashArray="1,3.15"/>
+          <Ellipse Canvas.Left="18" Canvas.Top="18" Width="64" Height="64" Stroke="{StaticResource FrameBrush}" Fill="{StaticResource SurfaceBrush}"/>
+          <Path Data="M44,29 H56 V49 H66 L50,65 L34,49 H44 Z" Fill="{StaticResource FgBrush}"/>
+          <Ellipse Canvas.Left="46" Canvas.Top="68" Width="8" Height="8" Fill="{StaticResource AccentBrush}"/>
+          <Rectangle Canvas.Left="48" Canvas.Top="72" Width="4" Height="9" Fill="{StaticResource AccentBrush}"/>
+        </Canvas>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20,0,12,0">
+          <TextBlock x:Name="StateText" Style="{StaticResource BodyText}" FontWeight="SemiBold" FontSize="32" LineHeight="40"
+                     AutomationProperties.LiveSetting="Polite" Text="Checking vault"/>
+          <TextBlock x:Name="StateDetail" Style="{StaticResource Caption}" FontFamily="{StaticResource FontMono}"
+                     TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,4,0,0"/>
+          <TextBlock x:Name="CountdownText" Style="{StaticResource Caption}" Visibility="Collapsed" Margin="0,4,0,0"
+                     TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+          <Button x:Name="OpenButton" Style="{StaticResource PrimaryButton}" Click="OnOpen" MinWidth="144"/>
+          <Button x:Name="LockButton" Style="{StaticResource PrimaryButton}" Click="OnLock" MinWidth="144" Margin="0,6,0,0"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="2" x:Name="MainBodyScroll" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <Grid MinHeight="{Binding ViewportHeight, ElementName=MainBodyScroll}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border x:Name="RecoveryRepairPanel" Margin="0,12,0,0" Padding="16,12"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AmberBrush}"
+                BorderThickness="3,0,0,0" Visibility="Collapsed">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" x:Name="PendingRecoveryRepairButton" Content="Repair Windows Hello"
+                    Style="{StaticResource VaultButton}" VerticalAlignment="Center" Click="OnPendingRecoveryRepair"/>
+            <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,12,0"
+                       Text="Your recovery key was saved. Use it to finish setting up Windows Hello on this PC."/>
+          </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="2,18,2,12" MinHeight="182">
+          <Button x:Name="DropButton" Click="OnChooseFiles" AutomationProperties.Name="Choose files to add to the vault"
+                  Cursor="Hand" Background="{StaticResource SurfaceBrush}">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Grid>
+                  <Border x:Name="Ground" Background="{TemplateBinding Background}" CornerRadius="6"/>
+                  <Rectangle x:Name="Outline" Stroke="{StaticResource FrameBrush}" StrokeDashArray="6 5" RadiusX="6" RadiusY="6"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Ground" Property="Background" Value="{StaticResource RaisedBrush}"/>
+                    <Setter TargetName="Outline" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                  </Trigger>
+                  <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Outline" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="Outline" Property="StrokeThickness" Value="2"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+            <StackPanel HorizontalAlignment="Center">
+              <TextBlock x:Name="DropIcon" Style="{StaticResource Glyph}" Text="&#xE898;" FontSize="36"
+                         HorizontalAlignment="Center" Foreground="{StaticResource SubtleBrush}"/>
+              <TextBlock x:Name="DropHint" Style="{StaticResource BodyText}" FontWeight="SemiBold" FontSize="21" LineHeight="28"
+                         TextAlignment="Center" Margin="0,12,0,4"/>
+              <TextBlock x:Name="DropExplanation" Style="{StaticResource BodyText}" Foreground="{StaticResource SubtleBrush}" TextAlignment="Center"/>
+              <Border x:Name="BrowseHint" HorizontalAlignment="Center" Margin="0,16,0,0" Padding="16,8" CornerRadius="4"
+                      Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource FrameBrush}" BorderThickness="1">
+                <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold" Text="Choose files…"/>
+              </Border>
+            </StackPanel>
+          </Button>
+          <Border x:Name="ContentsPanel" Visibility="Collapsed">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <DockPanel Margin="0,0,0,12">
+                <Button x:Name="AddFilesButton" DockPanel.Dock="Right" Style="{StaticResource VaultButton}" Click="OnChooseFiles"
+                        AutomationProperties.Name="Add files">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Glyph}" FontSize="15" Text="&#xE710;" Margin="0,0,8,0"/>
+                    <TextBlock Text="Add files…"/>
+                  </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold" FontSize="19" Text="Vault contents"/>
+                  <TextBlock x:Name="ContentsCount" Margin="12,0,0,0" Style="{StaticResource Caption}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="6" Padding="4,0">
+                <Grid>
+                  <!-- Keep the list viewport independent of the number of files. -->
+                  <Canvas x:Name="ListViewport" ClipToBounds="True">
+                    <ListView x:Name="ContentsList" Style="{StaticResource VaultList}" ItemContainerStyle="{StaticResource VaultListItem}"
+                              Width="{Binding ActualWidth, ElementName=ListViewport}"
+                              Height="{Binding ActualHeight, ElementName=ListViewport}" SelectionMode="Single"
+                              AutomationProperties.Name="Vault contents" MouseDoubleClick="OnContentsDoubleClick" KeyDown="OnContentsKeyDown">
+                      <ListView.ItemTemplate>
+                        <DataTemplate>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="32"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="100"/>
+                              <ColumnDefinition Width="156"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock>
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Glyph}">
+                                  <Setter Property="Text" Value="&#xE8A5;"/>
+                                  <Setter Property="Foreground" Value="{StaticResource SubtleBrush}"/>
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                                      <Setter Property="Text" Value="&#xE8B7;"/>
+                                      <Setter Property="Foreground" Value="{StaticResource CopperLight}"/>
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource BodyText}"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Caption}"
+                                       FontFamily="{StaticResource FontMono}" TextAlignment="Right" Margin="0,0,16,0"/>
+                            <TextBlock Grid.Column="3" Text="{Binding ModifiedText}" Style="{StaticResource Caption}" TextAlignment="Right"
+                                       FontFamily="{StaticResource FontMono}"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ListView.ItemTemplate>
+                    </ListView>
+                  </Canvas>
+                  <TextBlock x:Name="ContentsEmpty" Style="{StaticResource BodyText}" Foreground="{StaticResource MutedBrush}"
+                             TextAlignment="Center" VerticalAlignment="Center" Margin="24" TextWrapping="Wrap"
+                             Visibility="Collapsed" Text="Your vault is empty. Drop files here or choose Add files."/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+          <Border x:Name="DragHighlight" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="6"
+                  Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2">
+            <TextBlock x:Name="DragHint" Style="{StaticResource BodyText}" FontWeight="SemiBold" FontSize="20"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ProgressBar x:Name="Busy" IsIndeterminate="True" Height="3" VerticalAlignment="Bottom"
+                       Visibility="Collapsed" Foreground="{StaticResource AccentBrush}" Background="Transparent"/>
+        </Grid>
+        <TextBlock Grid.Row="2" x:Name="ResultText" TextWrapping="Wrap" Margin="2,0,2,8" AutomationProperties.LiveSetting="Polite">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+              <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <StackPanel Grid.Row="3" Margin="2,4,2,16">
+          <DockPanel>
+            <CheckBox x:Name="MoveToggle" DockPanel.Dock="Right" VerticalAlignment="Center"
+                      Checked="OnMoveToggled" Unchecked="OnMoveToggled" AutomationProperties.Name="Move instead of copy">
+              <TextBlock Style="{StaticResource BodyText}" Text="Move instead of copy"/>
+            </CheckBox>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Glyph}" FontSize="16" Text="&#xE73E;" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+              <TextBlock x:Name="CopyHint" Style="{StaticResource Caption}" Text="Each copy is verified. Originals stay in place."/>
+            </StackPanel>
+          </DockPanel>
+          <TextBlock x:Name="MoveWarning" Style="{StaticResource BodyText}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap"
+                     Margin="0,8,0,0" Visibility="Collapsed"
+                     Text="Move deletes originals after verification. This is ordinary deletion. Traces can remain on an SSD."/>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+    <!-- At compact sizes the explanation replaces the list so the status
+         and lock action remain visible without stacked scrollbars. -->
+    <ScrollViewer Grid.Row="2" x:Name="ProtectionDetails" Visibility="Collapsed"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel Margin="2,12,8,4">
+        <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold" FontSize="19"
+                   Text="Protection on this PC" Margin="0,0,0,8"/>
+        <TextBlock x:Name="SecurityWarning" Style="{StaticResource BodyText}" TextWrapping="Wrap" LineHeight="20"/>
+        <Button x:Name="SnoozeWarningsButton" Content="Hide PC warnings for 30 days"
+                Style="{StaticResource VaultButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                Visibility="Collapsed" Click="OnSnoozeWarnings"/>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="3" x:Name="SecurityPanel" Padding="0,10,0,0" BorderThickness="0,1,0,0" Visibility="Collapsed">
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="ProtectionButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}"
+                  Click="OnProtectionDetails" Content="Details"/>
+          <TextBlock x:Name="ProtectionIcon" Style="{StaticResource Glyph}" Foreground="{StaticResource MutedBrush}" Text="&#xEA18;" Margin="0,0,10,0"/>
+          <TextBlock x:Name="SecuritySummary" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+        </DockPanel>
+        <TextBlock x:Name="SleepHint" Style="{StaticResource Caption}" Foreground="{StaticResource AmberBrush}"
+                   Margin="28,0,0,0" Text="Lock the vault before putting this PC to sleep or hibernating." Visibility="Collapsed"/>
+        <TextBlock x:Name="SnoozedNote" Style="{StaticResource Caption}" Margin="28,0,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

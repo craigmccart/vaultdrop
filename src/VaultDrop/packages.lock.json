@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0-windows7.0": {
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[8.0.31, )",
+        "resolved": "8.0.31",
+        "contentHash": "OJdAGATV2QoVWL11zlDLEluA06q8rK+cgZR47ohrO8V+Qj5z9dlvN7bG9/0e5t0IOe+yD8tREC0bpsEgDGrzIQ=="
+      },
+      "Microsoft.Windows.SDK.NET.Ref": {
+        "type": "Direct",
+        "requested": "[10.0.26100.84, 10.0.26100.84]",
+        "resolved": "10.0.26100.84",
+        "contentHash": "GQj6p+P/oulnUx7P789LRFc0/Uu9y8pV/HGy2j5OK6THMJtMWN7XbDqcHAoDAN+deoPzwtm2f3gijkuF1XvvaA=="
+      },
+      "vaultdrop.core": {
+        "type": "Project"
+      }
+    },
+    "net8.0-windows7.0/win-x64": {}
+  }
+}

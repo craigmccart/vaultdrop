@@ -1,0 +1,29 @@
+<Project>
+  <PropertyGroup>
+    <!-- Commit a NuGet dependency graph for every project. Release and CI
+         restores must match that reviewed graph exactly. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(Configuration)' == 'Release' Or '$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
+
+    <!-- Release assemblies must not encode the developer's checkout path. -->
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
+    <Deterministic Condition="'$(Configuration)' == 'Release'">true</Deterministic>
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/_/</PathMap>
+
+    <!-- A release restore is not verified if NuGet cannot audit every direct
+         and transitive package, or if any advisory is returned. -->
+    <NuGetAudit Condition="'$(Configuration)' == 'Release'">true</NuGetAudit>
+    <NuGetAuditMode Condition="'$(Configuration)' == 'Release'">all</NuGetAuditMode>
+    <WarningsAsErrors Condition="'$(Configuration)' == 'Release'">$(WarningsAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+
+    <!-- build-release.ps1 supplies a new root for every invocation. Keeping
+         each project separate prevents NuGet and compiler output collisions. -->
+    <BaseIntermediateOutputPath Condition="'$(VaultDropReleaseBuildRoot)' != ''">$(VaultDropReleaseBuildRoot)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath Condition="'$(VaultDropReleaseBuildRoot)' != ''">$(VaultDropReleaseBuildRoot)\bin\$(MSBuildProjectName)\</BaseOutputPath>
+
+    <!-- Relocating the active output roots stops the SDK's normal bin/obj
+         exclusions from covering stale workspace output. Keep those folders
+         out of every default item glob during an isolated release build. -->
+    <DefaultItemExcludesInProjectFolder Condition="'$(VaultDropReleaseBuildRoot)' != ''">$(DefaultItemExcludesInProjectFolder);bin/**;obj/**</DefaultItemExcludesInProjectFolder>
+  </PropertyGroup>
+</Project>

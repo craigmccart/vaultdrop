@@ -1,0 +1,91 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VaultDrop.Core\VaultDrop.Core.csproj" />
+    <!-- Order the privileged helper build without linking either EXE into the
+         desktop app. The release script restores every solution project first. -->
+    <ProjectReference Include="..\VaultDrop.Setup\VaultDrop.Setup.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\vaultdrop.ico</ApplicationIcon>
+    <AssemblyTitle>VaultDrop</AssemblyTitle>
+    <Product>VaultDrop</Product>
+    <CopyOutputSymbolsToPublishDirectory Condition="'$(Configuration)' == 'Release'">false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="..\..\assets\vaultdrop.ico" Link="Assets\vaultdrop.ico" />
+  </ItemGroup>
+
+  <!-- .NET 8's in-box Windows references omit the window-owned KeyCredential
+       APIs. Keep the official reference pack in packages.lock.json, while the
+       explicit references keep the project on the pinned .NET 8 SDK. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.NET.Ref"
+                      Version="[10.0.26100.84]"
+                      GeneratePathProperty="true"
+                      PrivateAssets="all"
+                      ExcludeAssets="all" />
+    <Reference Include="Microsoft.Windows.SDK.NET">
+      <HintPath>$(PkgMicrosoft_Windows_SDK_NET_Ref)\lib\net8.0\Microsoft.Windows.SDK.NET.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="WinRT.Runtime">
+      <HintPath>$(PkgMicrosoft_Windows_SDK_NET_Ref)\lib\net8.0\WinRT.Runtime.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Analyzer Include="$(PkgMicrosoft_Windows_SDK_NET_Ref)\analyzers\dotnet\cs\WinRT.SourceGenerator.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WinForms/GDI are only for the tray icon; keep their namespaces out of scope so WPF types win -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!-- Embed one self-contained Setup executable and its build-time SHA-256.
+       The desktop app extracts this exact resource into a locked random
+       staging directory, so UAC never follows a mutable sidecar tree. -->
+  <PropertyGroup>
+    <EmbeddedSetupPublishDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\obj\$(Configuration)\$(TargetFramework)\embedded-setup\'))</EmbeddedSetupPublishDir>
+  </PropertyGroup>
+
+  <Target Name="PrepareEmbeddedSetupPayload"
+          BeforeTargets="AssignTargetPaths"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="..\VaultDrop.Setup\VaultDrop.Setup.csproj"
+             Targets="Publish"
+             BuildInParallel="false"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;NoRestore=true;PublishDir=$(EmbeddedSetupPublishDir)" />
+    <Error Condition="!Exists('$(EmbeddedSetupPublishDir)VaultDrop.Setup.exe')"
+           Text="The self-contained Setup payload was not produced." />
+    <GetFileHash Files="$(EmbeddedSetupPublishDir)VaultDrop.Setup.exe"
+                 Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_EmbeddedSetupWithHash" />
+    </GetFileHash>
+    <ItemGroup>
+      <EmbeddedResource Include="$(EmbeddedSetupPublishDir)VaultDrop.Setup.exe"
+                        LogicalName="VaultDrop.Payload.VaultDrop.Setup.exe" />
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>VaultDrop.EmbeddedSetup.SHA256</_Parameter1>
+        <_Parameter2>@(_EmbeddedSetupWithHash->'%(FileHash)')</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+</Project>

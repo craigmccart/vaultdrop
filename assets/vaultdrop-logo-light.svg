@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" role="img" aria-labelledby="title desc">
+  <title id="title">VaultDrop</title>
+  <desc id="desc">VaultDrop, a Windows Hello approved BitLocker vault.</desc>
+  <g transform="translate(14 14) scale(.53125)">
+    <rect width="512" height="512" rx="72" fill="#101214"/>
+    <circle cx="242" cy="256" r="151" fill="#171A1D" stroke="#D37945" stroke-width="28"/>
+    <circle cx="242" cy="256" r="118" fill="none" stroke="#34393E" stroke-width="8"/>
+    <g fill="#D37945">
+      <rect x="374" y="144" width="96" height="28" rx="8"/>
+      <rect x="386" y="242" width="84" height="28" rx="8"/>
+      <rect x="374" y="340" width="96" height="28" rx="8"/>
+    </g>
+    <path d="M212 148h60v104h50l-80 80-80-80h50z" fill="#E2E5E8"/>
+    <circle cx="242" cy="363" r="20" fill="#D37945"/>
+    <rect x="232" y="363" width="20" height="50" rx="8" fill="#D37945"/>
+  </g>
+  <text x="340" y="154" fill="#101214" font-family="Archivo, 'Franklin Gothic Heavy', sans-serif" font-size="116" font-weight="900" letter-spacing="2">VAULT<tspan fill="#D37945">DROP</tspan></text>
+  <text x="347" y="218" fill="#656C72" font-family="'IBM Plex Mono', Consolas, monospace" font-size="27" font-weight="600" letter-spacing="7">HELLO-APPROVED BITLOCKER VAULT</text>
+</svg>

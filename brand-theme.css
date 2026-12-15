@@ -1,0 +1,23 @@
+/* VaultDrop brand tokens — machined steel and copper.
+   Canonical values; the WPF app mirrors these in App.xaml resources. */
+:root {
+  --background: hsl(210 8% 7%);
+  --foreground: hsl(210 12% 90%);
+  --accent: hsl(22 62% 55%);
+  --accent-foreground: hsl(210 8% 7%);
+  --border: hsl(210 8% 18%);
+  --muted: hsl(210 8% 55%);
+  --surface: hsl(210 8% 10%);
+  --surface-raised: hsl(210 8% 13%);
+
+  --state-unlocked: hsl(45 85% 55%);   /* caution amber: open vault = risk */
+  --state-danger: hsl(8 70% 52%);
+  --state-success: hsl(150 40% 45%);   /* verified-copy ticks only */
+
+  --font-display: "Archivo Expanded", "Archivo", sans-serif;
+  --font-body: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
+  --radius-control: 4px;
+  --radius-surface: 6px;
+}
