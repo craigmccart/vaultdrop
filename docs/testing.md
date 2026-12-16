@@ -22,7 +22,7 @@ not need to install PowerShell 7.
 ## Gate self-tests
 
 Before any layer runs, `run-tests.ps1` executes these self-tests and stops
-the run if either fails:
+the run if any fails:
 
 ```
 tests\TestReceipt.SelfTest.ps1
@@ -42,7 +42,7 @@ worthless, so these run first rather than being taken on trust.
 ## Layer 1: unit tests
 
 ```
-dotnet test VaultDrop.sln
+dotnet test --solution VaultDrop.sln
 ```
 
 The suite covers the broker security boundary, Hello signature verification,
@@ -59,13 +59,12 @@ whether BitLocker itself behaves, which is layer 4.
 ## Layer 2: UI cases
 
 ```
-tests\VaultDrop.UiTests\bin\Debug\net8.0-windows\VaultDrop.UiTests.exe
+tests\VaultDrop.UiTests\bin\Debug\net10.0-windows\VaultDrop.UiTests.exe
 ```
 
 Loads the real `MainWindow`, `WizardWindow` and recovery surfaces in-process,
 with scripted broker and engine boundaries behind them, and walks 55 checks
-across 54 numbered flows. No admin, no real vault, no physical mouse. Writes
-`ui-tests.log` to `C:\tmp\VaultDropUiTests`.
+across 54 numbered flows. No admin, no real vault, no physical mouse. Writes a UI log in the run evidence directory.
 
 Two things make this work. Modal dialogs would deadlock an unattended
 run, so watchers answer the Win32 message boxes and fill the legacy password
@@ -136,7 +135,7 @@ What it covers:
 ## Layer 3: visual render
 
 ```
-tests\VaultDrop.Preview\bin\Debug\net8.0-windows\VaultDrop.Preview.exe C:\tmp\VaultDropShots
+tests\VaultDrop.Preview\bin\Debug\net10.0-windows\VaultDrop.Preview.exe C:\tmp\VaultDropShots
 ```
 
 Renders the main locked and unlocked states, recovery, new-vault wizard,
@@ -170,12 +169,12 @@ Windows Hello approval.
 ## Layer 4: real BitLocker
 
 ```
-tests\VaultDrop.SmokeTest\bin\Debug\net8.0\VaultDrop.SmokeTest.exe --work-dir C:\tmp\VaultDropTest-20260830-141500000-A1B2C3D4
+tests\VaultDrop.SmokeTest\bin\Debug\net10.0\VaultDrop.SmokeTest.exe --work-dir C:\tmp\VaultDropTest-20260830-141500000-A1B2C3D4
 ```
 
-Creates a throwaway 500 MB vault under `C:\tmp\VaultDropTest`, runs the
+Creates a throwaway 500 MB vault under the run folder, runs the
 disk lifecycle against real BitLocker, then destroys it. Roughly 45
-seconds, needs admin, leaves nothing behind. Progress goes to
+seconds, needs admin, keeps a local log. Use a dedicated empty work root. The harness checks for orphaned test disks in sibling run folders, so never point it at a shared or personal directory. The combined runner defaults to TestResults under this checkout. Progress goes to
 `smoke.log` as it runs, so you can watch from another window.
 
 Order matters here. You cannot unlock before mounting, the
@@ -306,3 +305,21 @@ on the system drive and then use the original hardware's machine key without
 the intended Hello gate. This remains High severity until host BitLocker or
 Device Encryption is enabled. Software-key fallback is weaker again because
 the machine key is stored by the Windows software KSP rather than TPM hardware.
+
+## Installer acceptance on an isolated Windows PC
+
+Use a clean Windows 11 24H2 or newer x64 Pro VM with a checkpoint or a spare test PC. Keep production drives and folders disconnected. Use a separate account, a throwaway VHDX, dummy files and a recovery key generated in that environment. Never import real credentials. Use a second disposable PC for portability. Retain only pass/fail, build identity and sanitised errors.
+
+| Check | Expected result |
+| --- | --- |
+| Clean machine without shared .NET | Verify SHA256SUMS. Run the installer as a standard user with UAC approval. One Start shortcut and Installed Apps entry appear. No service runs before first enrolment. Cancel at each prompt and retry. |
+| First enrolment | Confirm a standard desktop token and LocalSystem broker. Verify the protected directories and quoted service path. Check Settings shows the expected build. Verify Hello, copy, recovery export and lock. |
+| Before upgrade | On a separate checkpoint, use the previous source preview to create a test vault. Record file digests and protector types locally without recording key values. Check recovery and lock. |
+| Upgrade | Reject an open app, attached vault and disconnected enrolled drive. After normal exit, install over the preview. Confirm unchanged owner, protector IDs, config, files and Hello access. Test automatic locking and a stopped broker. |
+| Failure and rollback | In the VM only, hold the desktop executable open without delete sharing during update. Expect rollback. On separate checkpoints interrupt setup before and after service start. Retry the verified installer. Expect the previous build to be restored before retry, with no stale journal or working mixed versions. |
+| Downgrade | Check an older managed build and a same-version different build are refused, even after removal. Confirm no files or service configuration changed. Never approve an untrusted installer. |
+| Uninstall | Pending recovery delivery, an open vault and a cancelled confirmation must leave access intact. With the vault locked and recovery checked, remove through Installed Apps. Check service, shortcut, registration and program files are gone after a restart. Check the VHDX, recovery copy and device enrolment remain. |
+| Reinstall | Use the same installer and account. Check Hello still works, the test files match, and there are no extra protectors. Repeat with a missing desktop config. Exercise recovery, re-enrolment and the second-PC sequence above. |
+| Accessibility | Check Tab, Shift+Tab, Enter, Escape, Narrator, 125%, 150% and 200% scaling and a small work area. Enter in normal Recovery must only unlock. Pending repair must clearly require re-enrolment. Check the Settings version, warnings and lock button remain reachable. |
+
+Revert the VM after each destructive case. A receipt covers the automated layers only. It cannot prove the installer, physical prompts or second PC worked.

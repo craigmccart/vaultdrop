@@ -76,8 +76,8 @@ function Assert-EmbeddedPayload {
         [Parameter(Mandatory)] [string]$PayloadPath
     )
 
-    # Delegated to a .NET 8 tool: Windows PowerShell 5.1 runs on .NET
-    # Framework and cannot load a .NET 8 assembly to read its metadata.
+    # Delegated to a .NET 10 tool: Windows PowerShell 5.1 runs on .NET
+    # Framework and cannot load a .NET 10 assembly to read its metadata.
     if (-not $script:ReleaseCheckExe) {
         throw 'The release payload verifier was not published before use.'
     }
@@ -145,26 +145,62 @@ try {
     $setupPayloadPath = Join-Path $embeddedSetupDirectory 'VaultDrop.Setup.exe'
     $brokerPayloadPath = Join-Path $embeddedBrokerDirectory 'VaultDrop.Broker.exe'
     Assert-EmbeddedPayload `
-        (Join-Path $buildRoot 'obj\VaultDrop\Release\net8.0-windows\win-x64\VaultDrop.dll') `
+        (Join-Path $buildRoot 'obj\VaultDrop\Release\net10.0-windows\win-x64\VaultDrop.dll') `
         'VaultDrop.Payload.VaultDrop.Setup.exe' `
         'VaultDrop.EmbeddedSetup.SHA256' `
         $setupPayloadPath
 
     Assert-EmbeddedPayload `
-        (Join-Path $buildRoot 'obj\VaultDrop.Setup\Release\net8.0-windows\win-x64\VaultDrop.Setup.dll') `
+        (Join-Path $buildRoot 'obj\VaultDrop.Setup\Release\net10.0-windows\win-x64\VaultDrop.Setup.dll') `
         'VaultDrop.Setup.Payload.VaultDrop.Broker.exe' `
         'VaultDrop.EmbeddedBroker.SHA256' `
         $brokerPayloadPath
 
-    $appPath = Join-Path $stagedReleaseOut 'VaultDrop.exe'
-    $checksumPath = Join-Path $stagedReleaseOut 'VaultDrop.exe.sha256'
-    $hash = (Get-FileHash -LiteralPath $appPath -Algorithm SHA256).Hash
-    $expectedChecksumLine = "$hash *VaultDrop.exe"
-    Set-Content -LiteralPath $checksumPath -Value $expectedChecksumLine -Encoding ascii
+    $desktopPath = Join-Path $stagedReleaseOut 'VaultDrop.exe'
     $noticesPath = Join-Path $stagedReleaseOut 'ThirdPartyNotices.txt'
     $notices = & (Join-Path $repoRoot 'scripts\Get-ReleaseNotices.ps1') -RepositoryRoot $repoRoot
     [IO.File]::WriteAllText($noticesPath, $notices, (New-Object Text.UTF8Encoding($false)))
-    Assert-ExactDirectoryEntries $stagedReleaseOut @('VaultDrop.exe', 'VaultDrop.exe.sha256', 'ThirdPartyNotices.txt') 'final release'
+    Assert-ExactDirectoryEntries $stagedReleaseOut @('VaultDrop.exe', 'ThirdPartyNotices.txt') 'desktop staging'
+    Copy-Item -LiteralPath $setupPayloadPath -Destination $stagedReleaseOut
+    # Compile a separate outer installer with no sidecar inputs at install time.
+    # Its intermediate directory must never contaminate the embedded helper.
+    $outer = Join-Path $buildRoot 'installer'
+    $outerOut = Join-Path $outer 'publish'
+    $outerProperties = @(
+        "-p:VaultDropReleaseBuildRoot=$outer"
+        "-p:EmbeddedBrokerPublishDir=$embeddedBrokerDirectory$pathSeparator"
+        "-p:InstallerPayloadRoot=$stagedReleaseOut"
+        "-p:PathMap=$repoRoot=/_/%2C$buildRoot=/_build/"
+    )
+    $setupProject = Join-Path $repoRoot 'src\VaultDrop.Setup\VaultDrop.Setup.csproj'
+    & dotnet restore $setupProject --locked-mode --force -p:Configuration=Release @outerProperties
+    if ($LASTEXITCODE -ne 0) { throw 'Installer locked restore failed.' }
+    & dotnet publish $setupProject -c Release -r win-x64 --self-contained true --no-restore `
+        -p:PublishSingleFile=true -p:DebugSymbols=false -p:DebugType=None `
+        -p:CopyOutputSymbolsToPublishDirectory=false @outerProperties -o $outerOut
+    if ($LASTEXITCODE -ne 0) { throw 'Installer publish failed.' }
+    Assert-ExactDirectoryEntries $outerOut @('VaultDrop.Setup.exe') 'installer'
+    $outerAssembly = Join-Path $outer 'obj\VaultDrop.Setup\Release\net10.0-windows\win-x64\VaultDrop.Setup.dll'
+    Assert-EmbeddedPayload $outerAssembly 'VaultDrop.Install.Desktop' 'VaultDrop.Desktop.SHA256' $desktopPath
+    Assert-EmbeddedPayload $outerAssembly 'VaultDrop.Install.Uninstaller' 'VaultDrop.Uninstaller.SHA256' $setupPayloadPath
+    Assert-EmbeddedPayload $outerAssembly 'VaultDrop.Install.Notices' 'VaultDrop.Notices.SHA256' $noticesPath
+    Assert-EmbeddedPayload $outerAssembly 'VaultDrop.Setup.Payload.VaultDrop.Broker.exe' 'VaultDrop.EmbeddedBroker.SHA256' $brokerPayloadPath
+
+    $appPath = Join-Path $outerOut 'VaultDrop.Setup.exe'
+    $props = [xml](Get-Content (Join-Path $repoRoot 'Directory.Build.props') -Raw)
+    $version = $props.Project.PropertyGroup[0].Version
+    if ($version -notmatch '^\d+\.\d+\.\d+(-beta\.\d+)?$') { throw 'Invalid version.' }
+    foreach ($binary in @($appPath, $desktopPath, $setupPayloadPath, $brokerPayloadPath)) {
+        $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($binary)
+        if ($info.ProductVersion -cne $version -or $info.FileVersion -cne $props.Project.PropertyGroup[0].FileVersion) {
+            throw "Version mismatch: $binary"
+        }
+    }
+    $fileName = "VaultDrop-$version-win-x64.exe"
+    $checksumPath = Join-Path $outer "$fileName.sha256"
+    $hash = (Get-FileHash -LiteralPath $appPath -Algorithm SHA256).Hash
+    $expectedChecksumLine = "$hash *$fileName"
+    Set-Content -LiteralPath $checksumPath -Value $expectedChecksumLine -Encoding ascii
     $checksumLines = @(Get-Content -LiteralPath $checksumPath)
     if ($checksumLines.Count -ne 1 -or $checksumLines[0] -cne $expectedChecksumLine) {
         throw 'Generated release checksum is malformed.'
@@ -189,14 +225,25 @@ try {
     }
     [System.IO.Directory]::CreateDirectory($materializeRoot) | Out-Null
 
-    $materializedAppPath = Join-Path $materializeRoot 'VaultDrop.exe'
-    $materializedChecksumPath = Join-Path $materializeRoot 'VaultDrop.exe.sha256'
+    $materializedAppPath = Join-Path $materializeRoot $fileName
+    $materializedChecksumPath = Join-Path $materializeRoot "$fileName.sha256"
     Copy-Item -LiteralPath $appPath -Destination $materializedAppPath
     Copy-Item -LiteralPath $checksumPath -Destination $materializedChecksumPath
     $materializedNoticesPath = Join-Path $materializeRoot 'ThirdPartyNotices.txt'
     Copy-Item -LiteralPath $noticesPath -Destination $materializedNoticesPath
+    $notes = Join-Path $repoRoot 'docs\Release-notes.md'
+    if (-not ([IO.File]::ReadAllText($notes)).Contains($fileName)) { throw 'Release notes version mismatch.' }
+    Copy-Item -LiteralPath $notes -Destination $materializeRoot
+    $sums = foreach ($name in @($fileName, "$fileName.sha256", 'ThirdPartyNotices.txt', 'Release-notes.md')) {
+        $digest = (Get-FileHash -LiteralPath (Join-Path $materializeRoot $name) -Algorithm SHA256).Hash
+        "$digest *$name"
+    }
+    $sumFile = Join-Path $materializeRoot 'SHA256SUMS'
+    Set-Content -LiteralPath $sumFile -Value $sums -Encoding ascii
+    if ((Get-FileHash $notes).Hash -ne (Get-FileHash (Join-Path $materializeRoot 'Release-notes.md')).Hash -or
+        (Compare-Object $sums (Get-Content $sumFile) -CaseSensitive)) { throw 'Release manifest mismatch.' }
     Assert-ExactDirectoryEntries $materializeRoot `
-        @('VaultDrop.exe', 'VaultDrop.exe.sha256', 'ThirdPartyNotices.txt') 'materialized release'
+        @($fileName, "$fileName.sha256", 'ThirdPartyNotices.txt', 'Release-notes.md', 'SHA256SUMS') 'materialized release'
 
     if ((Get-FileHash -LiteralPath $noticesPath -Algorithm SHA256).Hash -cne
         (Get-FileHash -LiteralPath $materializedNoticesPath -Algorithm SHA256).Hash) {

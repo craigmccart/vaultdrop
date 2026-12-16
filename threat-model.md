@@ -36,7 +36,7 @@ The main abuse case is someone who steals both the VHDX and a usable unlock rout
 | 6 | Offline tampering replaces the broker or wrapped settings on a PC whose Windows drive is not encrypted. | High | Authenticate settings, pin embedded payload hashes, report actual host protection, and recommend BitLocker or Device Encryption. Without host encryption, physical offline tampering remains possible. | L | Accept with an explicit warning for unencrypted Windows drives |
 | 7 | Forced sleep, hibernation or sudden power loss leaves an unlocked volume recoverable on an unencrypted host. | High | Hold an awake request, lock on session and power events, enforce broker leases, and fail-lock on disconnect. Firmware or forced power events remain outside the app's guarantee. | M | Accept - documented platform limit |
 | 8 | More enrolled PCs create more independent routes to the vault. | Medium | Give each PC a separate protector ID, never reuse a device secret, and document that lost-device revocation needs an enrolled-device management surface before public beta. | M | Defer - before public beta |
-| 9 | An unsigned free build is replaced or triggers confusing Windows warnings. | Medium | Publish a checksum, verify embedded payload hashes and describe the expected Unknown publisher warning. Code signing remains a paid release improvement. | S | Accept - free development build |
+| 9 | An unsigned free build is replaced or triggers confusing Windows warnings. | Medium | Publish a checksum, verify embedded payload hashes and describe the expected Unknown publisher warning. Check eligibility for free signing and verify provenance separately. | S | Accept - free development build |
 | 10 | Move mode is mistaken for secure erasure on an SSD. | Medium | Label it ordinary deletion, verify the encrypted copy before deletion, and keep Copy as the default. | S | Mitigate |
 | 11 | The original PC's generated BitLocker password survives in immutable .NET or PowerShell strings and is later recovered from memory, a pagefile or crash dump. | Medium | Keep the production broker path in mutable character memory, validate exactly 64 uppercase-hex characters, send 64 raw bytes over standard input, build the BitLocker `SecureString` with `AppendChar`, and clear or dispose every owned buffer in `finally`. The compatibility `SecureString` API remains outside the production broker path. | S | Mitigate |
 
@@ -59,10 +59,24 @@ The project has not had an independent security audit.
   scenario in the [manual test plan](docs/testing.md).
 - An earlier BitLocker smoke run exercised independent device keys and
   retirement. Repeat all four layers on the final source before packaging.
-- Move the self-contained app, setup and service to a supported .NET runtime.
-  Test how an existing service is upgraded and removed without losing vault access.
+- All components target .NET 10. Verify the privileged lifecycle on a disposable
+  PC, including interruption, recovery and reinstall, before distribution.
 - A readable list of enrolled devices and a way to revoke a lost device are
   still needed before public beta. Keep track of every enrolled PC.
 
 Review this model again when protector types, recovery, device management,
 distribution or sync behaviour changes.
+
+## 6. Installation and removal
+
+The public installer is an administrative trust decision. Embedded hashes catch mismatched payloads. An unsigned replacement installer could supply its own hashes. Use an independently trusted digest and check provenance. Local administrators, offline changes on unencrypted hosts and legacy elevated programs remain outside the downgrade guarantee.
+
+The app expects an exact protocol and build from the authenticated pipe. A legacy ping has no identity. The new setup helper only enrols against the pinned installed broker. Setup keeps the highest accepted version and binary hashes in a system-protected file even after removal. Reject same-version substitutions, lower versions, changed service registrations and unexpected owners or reparse points. Only the first migration accepts the previous 1.0.0.0 broker at its protected path. Its original publisher cannot be proved.
+
+Before replacing files, setup checks for a detached vault and snapshots program files and registration state under the protected data directory. Recovery validates backup hashes before stopping the service. A surviving journal triggers rollback on the next installer run. A commit follows service readiness where enrolment exists. The service signals readiness after startup locking and binding its first pipe. Readiness alone does not prove Hello or recovery.
+
+Uninstall explicitly keeps the owner SID, Hello slots, TPM or software key, wrapped settings, recovery data, vault and protectors. It blocks unfinished recovery delivery. Reinstallation uses the existing broker record. Anyone disposing of a PC must treat it as still enrolled. Uninstall is neither revocation nor a data purge.
+
+### Lost devices
+
+Keep threat 8 open before a public multi-PC beta. Protector IDs alone do not identify a lost PC by name. A guessed removal can lock out the wrong account. Require a trustworthy mapping, recovery proof, an independent remaining unlock and explicit confirmation before removing a specific protector. Retest both PCs and recovery. No change to the current VHDX can revoke a copy taken earlier. If a PC is lost, rotate exposed secrets and transfer to a fresh vault on a trusted device.

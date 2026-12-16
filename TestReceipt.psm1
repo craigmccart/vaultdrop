@@ -112,6 +112,8 @@ function Get-VaultDropSourceFingerprint {
         'TestReceipt.psm1',
         'LICENSE',
         'THIRD-PARTY-NOTICES.md',
+        'docs/Release-notes.md',
+        'NuGet.Config',
         'LICENSES',
         'assets',
         'scripts',

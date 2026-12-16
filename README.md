@@ -13,7 +13,7 @@
 
 VaultDrop is a Windows desktop app for files like 2FA backup codes, scanned documents and emergency contacts. It stores them in a standard BitLocker-encrypted virtual disk (`.vhdx`). You can open the disk in Explorer and recover it with Windows even if VaultDrop disappears.
 
-**Source preview.** The project is open for review and testing with disposable files. There is no supported Windows download yet. The current build targets [.NET 8, which reached end of support on 10 November 2026](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). A supported runtime and a fresh full BitLocker test are still due before a binary release. VaultDrop has not had an independent security audit.
+**Source preview.** There is no supported Windows download yet. The Windows x64 beta candidate uses .NET 10 LTS. Use disposable files only. See the [release checks](docs/release-readiness.md) and [draft installation and recovery guide](docs/Release-notes.md). VaultDrop has not had an independent security audit.
 
 ## What happens when you drop a file?
 
@@ -30,7 +30,7 @@ These are the WPF windows with example filenames and simulated vault states. Cli
 
 ## Try the source
 
-Use a Windows x64 test PC with BitLocker management, Windows Hello set up and the exact SDK in [global.json](global.json). The app targets Windows 10 and 11 Pro, Enterprise and Education. Windows Home lacks the required management features. A usable TPM and encryption on the Windows drive are strongly recommended.
+Use a Windows x64 test PC with BitLocker management, Windows Hello set up and the exact SDK in [global.json](global.json). The beta targets Windows 11 24H2 (build 26100) or later, Pro, Enterprise and Education, for window-owned Hello prompts. Windows Home lacks the required management features. A usable TPM and encryption on the Windows drive are strongly recommended.
 
 For a first look, run the visual preview from PowerShell. It renders the windows with demo files and a simulated broker. It does not install a service, ask for Windows Hello or mount a real vault.
 
@@ -39,13 +39,13 @@ git clone https://github.com/craigmccart/vaultdrop.git
 cd vaultdrop
 dotnet restore VaultDrop.sln --locked-mode -p:Configuration=Release
 dotnet build VaultDrop.sln -c Release --no-restore
-dotnet test tests\VaultDrop.Core.Tests -c Release --no-build
-.\tests\VaultDrop.Preview\bin\Release\net8.0-windows\VaultDrop.Preview.exe "$PWD\TestResults\preview"
+dotnet test --project tests\VaultDrop.Core.Tests\VaultDrop.Core.Tests.csproj -c Release --no-build
+.\tests\VaultDrop.Preview\bin\Release\net10.0-windows\VaultDrop.Preview.exe "$PWD\TestResults\preview"
 ```
 
 Open `TestResults\preview` for the images. Append `--extra` to the preview command for a long file list, protection details and a disconnected vault.
 
-To test a real throwaway vault, start `.\src\VaultDrop\bin\Release\net8.0-windows\VaultDrop.exe` as your normal Windows user. Setup requests administrator approval to install a persistent LocalSystem service. The app is unsigned. Use a disposable test environment you can restore. Read the [recovery instructions](#recovery-and-another-pc) and [security limits](#security-limits) first.
+The visual preview is the safe source demo. First enrolment requires the matching installed broker files. Do not run a development build against a working installation. The proposed Windows installer includes the runtime, registers VaultDrop in Installed Apps and adds a Start menu shortcut. It needs administrator approval. Normal launches run as your Windows user.
 
 ## How the vault works
 
@@ -108,18 +108,7 @@ BitLocker lifecycle. Only a complete passing run can authorise packaging.
 
 The release script uses a fresh random build tree, locked-restores the complete
 solution and audits direct and transitive packages. An unavailable audit feed or
-any NuGet advisory stops the release without leaving an output folder. Setup and
-Broker are embedded inside the single public executable, and their hashes are
-checked before `VaultDrop.exe`, `ThirdPartyNotices.txt` and the SHA-256 file
-appear at the requested destination. That embedded-payload check runs as
-`tools\VaultDrop.ReleaseCheck`,
-a small .NET program that compares three things which must agree: the bytes
-actually embedded, the hash the assembly declares, and the standalone payload
-the build produced. The script never overwrites a release. Stable source-path mapping
-also makes the build reproducible from the same source, lock files and SDK. A
-release additionally requires the fresh receipt printed by a full four-layer
-test run. Skipping the real BitLocker smoke cannot authorise a release, and a
-source or evidence change invalidates the receipt.
+any NuGet advisory stops the release without leaving an output folder. The build verifies the nested app, setup and broker resources against their recorded SHA-256 hashes and the standalone files. A separate installer build embeds those verified files and the notices. The output includes a versioned self-contained x64 installer, a checksum, licence notices, release notes and a SHA256SUMS manifest. The release directory must be new. Changing the source, notices, release notes or test evidence invalidates the receipt. A skipped BitLocker run cannot authorise packaging.
 
 See the [test guide](docs/testing.md) for the four test layers and the manual
 Windows checks. The [threat model](threat-model.md) covers per-PC protectors,

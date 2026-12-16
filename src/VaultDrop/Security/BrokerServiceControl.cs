@@ -35,8 +35,9 @@ public static class BrokerServiceControl
         // sc.exe rather than a ServiceController dependency: starting a service
         // needs elevation, so this has to cross a UAC boundary as its own
         // process regardless, and sc.exe is already how Setup manages it.
-        var start = new ProcessStartInfo("sc.exe", $"start \"{serviceName}\"")
+        var start = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "sc.exe"), $"start \"{serviceName}\"")
         {
+            WorkingDirectory = Environment.SystemDirectory,
             UseShellExecute = true,
             Verb = "runas",
             WindowStyle = ProcessWindowStyle.Hidden,

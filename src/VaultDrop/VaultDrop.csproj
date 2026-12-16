@@ -11,9 +11,11 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <PublishSingleFile>true</PublishSingleFile>
+    <!-- The Windows reference projection includes a developer XML manual. -->
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -32,21 +34,21 @@
     <Resource Include="..\..\assets\vaultdrop.ico" Link="Assets\vaultdrop.ico" />
   </ItemGroup>
 
-  <!-- .NET 8's in-box Windows references omit the window-owned KeyCredential
+  <!-- Windows Hello uses the window-owned KeyCredential
        APIs. Keep the official reference pack in packages.lock.json, while the
-       explicit references keep the project on the pinned .NET 8 SDK. -->
+       explicit references keep the project on the pinned .NET 10 SDK. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.NET.Ref"
-                      Version="[10.0.26100.84]"
+                      Version="[10.0.26100.87]"
                       GeneratePathProperty="true"
                       PrivateAssets="all"
                       ExcludeAssets="all" />
     <Reference Include="Microsoft.Windows.SDK.NET">
-      <HintPath>$(PkgMicrosoft_Windows_SDK_NET_Ref)\lib\net8.0\Microsoft.Windows.SDK.NET.dll</HintPath>
+      <HintPath>$(PkgMicrosoft_Windows_SDK_NET_Ref)\lib\net9.0\Microsoft.Windows.SDK.NET.dll</HintPath>
       <Private>true</Private>
     </Reference>
     <Reference Include="WinRT.Runtime">
-      <HintPath>$(PkgMicrosoft_Windows_SDK_NET_Ref)\lib\net8.0\WinRT.Runtime.dll</HintPath>
+      <HintPath>$(PkgMicrosoft_Windows_SDK_NET_Ref)\lib\net9.0\WinRT.Runtime.dll</HintPath>
       <Private>true</Private>
     </Reference>
     <Analyzer Include="$(PkgMicrosoft_Windows_SDK_NET_Ref)\analyzers\dotnet\cs\WinRT.SourceGenerator.dll" />

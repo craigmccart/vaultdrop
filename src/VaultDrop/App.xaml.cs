@@ -24,7 +24,15 @@ public partial class App : System.Windows.Application
 
     private static void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
-        if (!ReferenceEquals(sender, e.OriginalSource) || SystemParameters.HighContrast) return;
+        if (!ReferenceEquals(sender, e.OriginalSource)) return;
+        var window = (Window)sender;
+        var work = SystemParameters.WorkArea;
+        if (window.ActualHeight > work.Height && window.SizeToContent == SizeToContent.Manual)
+        {
+            window.Height = Math.Max(window.MinHeight, work.Height);
+            window.Top = work.Top;
+        }
+        if (SystemParameters.HighContrast) return;
         const int UseImmersiveDarkMode = 20;
         var handle = new WindowInteropHelper((Window)sender).Handle;
         var enabled = 1;
@@ -80,7 +88,7 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException += (_, args) =>
         {
             LogError(args.Exception);
-            MessageBox.Show($"VaultDrop hit an unexpected error:\n{args.Exception.Message}\n\nDetails were written to %LOCALAPPDATA%\\VaultDrop\\error.log",
+            MessageBox.Show($"VaultDrop hit an unexpected error. Check that your vault is locked.\n\nThe error type was written to %LOCALAPPDATA%\\VaultDrop\\error.log",
                 "VaultDrop", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
@@ -91,21 +99,40 @@ public partial class App : System.Windows.Application
         var broker = new BrokerClient();
         var hello = new WindowsHelloCredential();
         WizardWindow.HelloAvailabilityProbe = async () =>
-            await global::Windows.Security.Credentials.KeyCredentialManager.IsSupportedAsync();
+            OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100)
+            && await global::Windows.Security.Credentials.KeyCredentialManager.IsSupportedAsync();
 
         var needsSetup = config.VhdPath is null;
-        if (!needsSetup && !TryReachBroker(broker))
+        // Never send a configured user through creation after a failed start.
+        // Check the authenticated service even if the local config was lost.
+        var installed = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+            $@"SYSTEM\CurrentControlSet\Services\{BrokerEndpoint.ServiceName}");
+        using (installed)
         {
-            // A configured vault means setup already ran, so an unreachable
-            // broker is almost always a stopped service. Offer to start it
-            // rather than dropping the user back into vault creation.
-            var start = MessageBox.Show(
-                "VaultDrop's unlock service is not running, so the vault cannot be opened.\n\n" +
-                "Start it now? Windows will ask for administrator approval.",
-                "VaultDrop", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes);
-            needsSetup = start != MessageBoxResult.Yes
-                || !BrokerServiceControl.TryStart()
-                || !TryReachBroker(broker);
+            if (installed is not null || !needsSetup)
+            {
+                if (!TryReachBroker(broker, out var build))
+                {
+                    var retry = installed is not null && MessageBox.Show(
+                        "The unlock service did not answer. Start it now? Windows will ask for administrator approval.",
+                        "VaultDrop", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes)
+                        == MessageBoxResult.Yes;
+                    if (!retry || !BrokerServiceControl.TryStart() || !TryReachBroker(broker, out build))
+                    {
+                        MessageBox.Show("The unlock service is unavailable. Close VaultDrop and run the current installer to repair it. Your vault and enrolment are kept.",
+                            "VaultDrop", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Shutdown();
+                        return;
+                    }
+                }
+                if (!ProductBuild.Matches(build))
+                {
+                    MessageBox.Show("The app and unlock service are different versions. Run the latest VaultDrop installer to update both, then open VaultDrop from Start.",
+                        "VaultDrop update needed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Shutdown();
+                    return;
+                }
+            }
         }
 
         if (needsSetup)
@@ -147,14 +174,14 @@ public partial class App : System.Windows.Application
     /// directly here deadlocks whenever the pipe answer arrives asynchronously,
     /// leaving the app running with no window at all.
     /// </summary>
-    private static bool TryReachBroker(BrokerClient broker)
+    private static bool TryReachBroker(BrokerClient broker, out string? build)
     {
         try
         {
-            Task.Run(() => broker.PingAsync()).GetAwaiter().GetResult();
+            build = Task.Run(() => broker.ReadBuildAsync()).GetAwaiter().GetResult();
             return true;
         }
-        catch (BrokerClientException) { return false; }
+        catch (BrokerClientException) { build = null; return false; }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -169,7 +196,7 @@ public partial class App : System.Windows.Application
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VaultDrop");
             Directory.CreateDirectory(dir);
-            File.AppendAllText(Path.Combine(dir, "error.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}\r\n");
+            File.AppendAllText(Path.Combine(dir, "error.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex?.GetType().Name}\r\n");
         }
         catch { /* logging must never take the app down */ }
     }

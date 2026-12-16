@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>Exe</OutputType>
-    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+
     <!-- These tests use in-memory fakes and short local file operations. Keeping
          cancellation boilerplate out of every assertion makes the security
          behaviour easier to read. -->
@@ -16,11 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The test platform's telemetry package still asks for the deprecated 5.0.0
-         minimum. Pin the supported net8 line so audits do not resolve that legacy
-         assembly. This package is test-only and is never shipped with VaultDrop. -->
-    <PackageReference Include="System.Diagnostics.DiagnosticSource" Version="8.0.1" />
-    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.0" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>

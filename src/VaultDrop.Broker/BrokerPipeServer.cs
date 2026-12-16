@@ -24,7 +24,13 @@ internal sealed class BrokerPipeServer(string ownerSid, BrokerRequestDispatcher 
                 try
                 {
                     pipe = CreatePipe(ownerSid, firstInstance);
-                    firstInstance = false;
+                    if (firstInstance)
+                    {
+                        // Setup waits for the startup lock and exclusive pipe bind, not just SCM Running.
+                        InstallTransaction.Replace(Path.Combine(BrokerPaths.DataDirectory, "broker.ready"),
+                            stream => stream.Write(System.Text.Encoding.UTF8.GetBytes(ProductBuild.ProtocolIdentity)));
+                        firstInstance = false;
+                    }
                     await pipe.WaitForConnectionAsync(cancellationToken);
                 }
                 catch
@@ -70,13 +76,7 @@ internal sealed class BrokerPipeServer(string ownerSid, BrokerRequestDispatcher 
             }
             catch (Exception ex)
             {
-                // The log is SYSTEM-only, so recording the message is safe, and
-                // a bare type name once cost an hour of guessing in the field.
-                // FileNotFoundException carries the missing path separately.
-                var detail = ex is FileNotFoundException fnf && fnf.FileName is not null
-                    ? $"{ex.Message} [{fnf.FileName}]"
-                    : ex.Message;
-                BrokerLog.Write($"Rejected pipe request: {ex.GetType().Name}: {detail}");
+                BrokerLog.Write($"Rejected pipe request: {ex.GetType().Name}");
                 try
                 {
                     await PipeJsonProtocol.WriteAsync(pipe,

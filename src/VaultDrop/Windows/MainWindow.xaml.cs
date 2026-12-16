@@ -939,10 +939,17 @@ public partial class MainWindow : Window
         }
 
         var dialog = new RecoveryKeyWindow { Owner = this };
+        if (forceReenrolment)
+        {
+            dialog.UnlockOnlyButton.IsDefault = false;
+            dialog.UnlockOnlyButton.Visibility = Visibility.Collapsed;
+            dialog.RecoveryInstructions.Text = "To finish recovery, enter your 48-digit key and choose Unlock and re-enrol Hello. This replaces the Hello credential on this PC.";
+        }
         if (dialog.ShowDialog() != true) return false;
         try
         {
-            if (!forceReenrolment && dialog.Choice == RecoveryChoice.UnlockOnly)
+            if (forceReenrolment && dialog.Choice != RecoveryChoice.ReenrolWindowsHello) return false;
+            if (dialog.Choice == RecoveryChoice.UnlockOnly)
             {
                 _status = await _broker.UnlockWithRecoveryAsync(dialog.RecoveryPassword);
             }

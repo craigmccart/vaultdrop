@@ -4,9 +4,17 @@ namespace VaultDrop.Core.Engine;
 
 public sealed class ProcessRunner : IProcessRunner
 {
+    internal static string ResolveExecutable(string name) => name.ToLowerInvariant() switch
+    {
+        "powershell.exe" => Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+        "diskpart.exe" => Path.Combine(Environment.SystemDirectory, "diskpart.exe"),
+        _ when Path.IsPathFullyQualified(name) => name,
+        _ => throw new ArgumentException("The process requires an absolute executable path.", nameof(name)),
+    };
+
     public async Task<ProcessResult> RunAsync(string fileName, string arguments, string? stdin = null, CancellationToken ct = default)
     {
-        var psi = new ProcessStartInfo(fileName, arguments)
+        var psi = new ProcessStartInfo(ResolveExecutable(fileName), arguments)
         {
             CreateNoWindow = true,
             UseShellExecute = false,
@@ -41,7 +49,7 @@ public sealed class ProcessRunner : IProcessRunner
     public async Task<ProcessResult> RunBinaryAsync(string fileName, string arguments,
         ReadOnlyMemory<byte> stdin, CancellationToken ct = default)
     {
-        var psi = new ProcessStartInfo(fileName, arguments)
+        var psi = new ProcessStartInfo(ResolveExecutable(fileName), arguments)
         {
             CreateNoWindow = true,
             UseShellExecute = false,

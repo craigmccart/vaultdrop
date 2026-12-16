@@ -15,6 +15,7 @@
         <TextBlock Style="{StaticResource Glyph}" FontSize="24" Text="&#xE713;"
                    Foreground="{StaticResource AccentBrush}" Margin="0,0,12,0"/>
         <TextBlock Style="{StaticResource DialogHeading}" Text="Settings"/>
+        <TextBlock x:Name="AboutText" Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
       </StackPanel>
     </StackPanel>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"

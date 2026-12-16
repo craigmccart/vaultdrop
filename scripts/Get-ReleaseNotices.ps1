@@ -7,11 +7,11 @@ $required = @(
     'THIRD-PARTY-NOTICES.md',
     'src\VaultDrop\Fonts\OFL-ArchivoBlack.txt',
     'src\VaultDrop\Fonts\OFL-IBMPlex.txt',
-    'LICENSES\DotNet-Library-License-8.0.31.txt',
-    'LICENSES\DotNet-Runtime-8.0.31-LICENSE.txt',
-    'LICENSES\DotNet-Runtime-8.0.31-THIRD-PARTY-NOTICES.txt',
-    'LICENSES\WindowsDesktop-Runtime-8.0.31-LICENSE.txt',
-    'LICENSES\CsWinRT-8649ee3e-LICENSE.txt',
+    'LICENSES\DotNet-Library-License-10.0.16.txt',
+    'LICENSES\DotNet-Runtime-10.0.16-LICENSE.txt',
+    'LICENSES\DotNet-Runtime-10.0.16-THIRD-PARTY-NOTICES.txt',
+    'LICENSES\WindowsDesktop-Runtime-10.0.16-LICENSE.txt',
+    'LICENSES\CsWinRT-ff5227a4-LICENSE.txt',
     'LICENSES\Windows-SDK-10.0.26100.0-License.txt',
     'LICENSES\Windows-SDK-10.0.26100.0-Third-Party-Notices.txt'
 )
