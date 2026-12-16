@@ -71,7 +71,12 @@ public sealed class BrokerInstaller : IBrokerInstaller
         for (var attempt = 0; attempt < 40; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            try { await broker.PingAsync(cancellationToken); return; }
+            try
+            {
+                if (!ProductBuild.Matches(await broker.ReadBuildAsync(cancellationToken)))
+                    throw new InvalidOperationException("The installed service needs the current VaultDrop installer.");
+                return;
+            }
             catch (BrokerClientException ex) { last = ex; await Task.Delay(750, cancellationToken); }
         }
         throw new InvalidOperationException(

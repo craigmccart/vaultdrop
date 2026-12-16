@@ -91,6 +91,22 @@ public sealed class BrokerRequestTests
     }
 
     [Fact]
+    public async Task PingIdentifiesTheBuildWithoutAddingNewWireFields()
+    {
+        var (rsa, dispatcher, _) = NewReadyDispatcher();
+        using var key = rsa;
+        var reply = await dispatcher.DispatchAsync(new BrokerRequest
+        {
+            RequestId = Guid.NewGuid().ToString("N"), Command = BrokerCommands.Ping,
+        });
+        Assert.True(reply.Success);
+        Assert.True(ProductBuild.Matches(reply.Message));
+        Assert.False(ProductBuild.Matches(null));
+        Assert.False(ProductBuild.Matches("VaultDrop/1/1.0.0.0"));
+        Assert.False(ProductBuild.Matches("VaultDrop/2/" + ProductBuild.Number));
+    }
+
+    [Fact]
     public async Task UnknownOrOverSpecifiedCommandsFailClosed()
     {
         var (_, dispatcher, _) = NewReadyDispatcher();

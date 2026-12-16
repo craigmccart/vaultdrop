@@ -162,6 +162,10 @@ public partial class WizardWindow : Window
                 "from an elevated app. Close VaultDrop and start it normally (no right-click " +
                 "‘Run as administrator’).";
         }
+        else if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100) && HelloAvailabilityProbe is not null)
+        {
+            blockReason = "VaultDrop needs Windows 11 version 24H2 or later for Windows Hello.";
+        }
         else if (HelloAvailabilityProbe is not null)
         {
             try

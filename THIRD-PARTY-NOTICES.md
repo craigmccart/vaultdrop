@@ -9,40 +9,23 @@ checked for each release.
 ## .NET runtime and service controller
 
 The application publishes with `Microsoft.NETCore.App.Runtime.win-x64`
-8.0.31 and `Microsoft.WindowsDesktop.App.Runtime.win-x64` 8.0.31. The package
+10.0.16 and `Microsoft.WindowsDesktop.App.Runtime.win-x64` 10.0.16. The package
 metadata identifies MIT. The package-provided MIT text is copied as:
 
-- [`LICENSES/DotNet-Runtime-8.0.31-LICENSE.txt`](LICENSES/DotNet-Runtime-8.0.31-LICENSE.txt)
-- [`LICENSES/WindowsDesktop-Runtime-8.0.31-LICENSE.txt`](LICENSES/WindowsDesktop-Runtime-8.0.31-LICENSE.txt)
+- [`LICENSES/DotNet-Runtime-10.0.16-LICENSE.txt`](LICENSES/DotNet-Runtime-10.0.16-LICENSE.txt)
+- [`LICENSES/WindowsDesktop-Runtime-10.0.16-LICENSE.txt`](LICENSES/WindowsDesktop-Runtime-10.0.16-LICENSE.txt)
 
-The machine used for this inventory has the .NET 8.0.31 runtimes installed.
-Its shared .NET install root contains `C:\Program Files\dotnet\LICENSE.txt`
-with Microsoft .NET Library License text. A copy is included at
-[`LICENSES/DotNet-Library-License-8.0.31.txt`](LICENSES/DotNet-Library-License-8.0.31.txt).
-Microsoft's [runtime licensing-assets guidance](https://github.com/dotnet/runtime/blob/main/docs/project/licensing-assets.md)
-distinguishes NuGet package licences from product distributions and points to
-the [official .NET Library License terms](https://dotnet.microsoft.com/en-us/dotnet_library_license.htm)
-for Windows product distributions.
-
-The solution also references `System.ServiceProcess.ServiceController` 8.0.1.
-Its package metadata identifies MIT. Its `LICENSE.TXT` has the same SHA-256
-as the .NET runtime package's `LICENSE.TXT`, so that identical copy is included
-above. The two packages' `THIRD-PARTY-NOTICES.TXT` files also have the same
-SHA-256; one unmodified copy is included at
-[`LICENSES/DotNet-Runtime-8.0.31-THIRD-PARTY-NOTICES.txt`](LICENSES/DotNet-Runtime-8.0.31-THIRD-PARTY-NOTICES.txt).
-
-Package source links: [runtime package](https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.win-x64/8.0.31),
-[Windows Desktop runtime package](https://www.nuget.org/packages/Microsoft.WindowsDesktop.App.Runtime.win-x64/8.0.31),
-and [ServiceController package](https://www.nuget.org/packages/System.ServiceProcess.ServiceController/8.0.1).
-The runtime package nuspec points to the `dotnet/runtime` source commit
-`1219a42122cf5190c7f512850557e38c422430dc`; Windows Desktop points to
-`dotnet/windowsdesktop` commit `337963009d48a3016b50172b451b4e80f78791a7`;
-ServiceController points to `dotnet/runtime` commit
-`81cabf2857a01351e5ab578947c7403a5b128ad1`.
+The SDK 10.0.405 Windows archive supplies the [.NET Library License](LICENSES/DotNet-Library-License-10.0.16.txt).
+[ServiceController](https://www.nuget.org/packages/System.ServiceProcess.ServiceController/10.0.16)
+and its dependency [EventLog](https://www.nuget.org/packages/System.Diagnostics.EventLog/10.0.16)
+are MIT packages from the same [source revision](https://github.com/dotnet/dotnet/tree/70751fcf866e05a69b085a8d9e233b5da81aef80)
+as the [runtime](https://www.nuget.org/packages/Microsoft.NETCore.App.Runtime.win-x64/10.0.16)
+and [desktop runtime](https://www.nuget.org/packages/Microsoft.WindowsDesktop.App.Runtime.win-x64/10.0.16).
+Their third-party notice files match the [runtime notices](LICENSES/DotNet-Runtime-10.0.16-THIRD-PARTY-NOTICES.txt) byte for byte.
 
 ## Windows SDK .NET targeting package and WinRT runtime
 
-The restore contains `Microsoft.Windows.SDK.NET.Ref` 10.0.26100.84. Its nuspec
+The restore contains `Microsoft.Windows.SDK.NET.Ref` 10.0.26100.87. Its nuspec
 requires license acceptance and points to Microsoft's
 [Windows SDK license terms](https://aka.ms/WinSDKLicenseURL); the package
 contains no local licence or third-party notice text file. The project
@@ -57,23 +40,21 @@ and
 [`LICENSES/Windows-SDK-10.0.26100.0-Third-Party-Notices.txt`](LICENSES/Windows-SDK-10.0.26100.0-Third-Party-Notices.txt).
 They were converted from the installed RTF files. The SDK third-party file
 does not contain a `WinRT` or `CsWinRT` entry. The local licence copy is from
-SDK version 10.0.26100.0; the locked NuGet package is 10.0.26100.84 and its
+SDK version 10.0.26100.0; the locked NuGet package is 10.0.26100.87 and its
 licence URL is an unversioned Microsoft short link. The NuGet package has no
 local licence text, and this inventory does not establish that the local SDK
 licence text and the short link's current document are identical.
 
 Microsoft's [Windows SDK redistribution list](https://learn.microsoft.com/en-us/legal/windows-sdk/redist)
-names both `lib/net8.0/Microsoft.Windows.SDK.NET.dll` and
-`lib/net8.0/WinRT.Runtime.dll` in the section for files from the
-`Microsoft.Windows.SDK.NET.Ref` NuGet package. That page states that the listed
-package files may be distributed unmodified as part of a program, subject to
-the SDK licence terms. Refer to the linked terms for the full conditions.
+describes redistribution of unmodified package files to call WinRT APIs.
+It explicitly names net6.0 and net8.0 paths. This targeting pack uses lib/net9.0.
+Confirm coverage of this layout under the linked terms before distribution.
 
 The package's `WinRT.Runtime.dll` reports product version
-`2.2.0.48161+8649ee3eeb2445ca2a36d80d878ef60b96a6c65d`. That commit is in
-Microsoft's [C#/WinRT repository](https://github.com/microsoft/CsWinRT/tree/8649ee3eeb2445ca2a36d80d878ef60b96a6c65d),
+`2.3.1.54291+ff5227a4ffca06dfa6de8ca0a5c127c04f294291`. That commit is in
+Microsoft's [C#/WinRT repository](https://github.com/microsoft/CsWinRT/tree/ff5227a4ffca06dfa6de8ca0a5c127c04f294291),
 whose license is MIT; a copy of that source commit's `LICENSE` is included at
-[`LICENSES/CsWinRT-8649ee3e-LICENSE.txt`](LICENSES/CsWinRT-8649ee3e-LICENSE.txt).
+[`LICENSES/CsWinRT-ff5227a4-LICENSE.txt`](LICENSES/CsWinRT-ff5227a4-LICENSE.txt).
 The `Microsoft.Windows.SDK.NET.dll` package binary reports a different product
 version and commit. This inventory does not attribute that binary to the
 C#/WinRT commit.

@@ -19,7 +19,7 @@
 [CmdletBinding()]
 param(
     [switch]$SkipSmoke,
-    [string]$WorkDir = 'C:\tmp'
+    [string]$WorkDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,8 +28,12 @@ $ErrorActionPreference = 'Stop'
 # directory rather than the caller's.
 [Environment]::CurrentDirectory = (Get-Location).ProviderPath
 $repo = $PSScriptRoot
+if (!$WorkDir) { $WorkDir = Join-Path $repo 'TestResults\disposable' }
 $WorkDir = [IO.Path]::GetFullPath($WorkDir)
-$dotnet = if (Test-Path 'C:\Program Files\dotnet\dotnet.exe') { 'C:\Program Files\dotnet\dotnet.exe' } else { 'dotnet' }
+$dotnet = (Get-Command dotnet.exe -CommandType Application | Select-Object -First 1).Source
+if ((& $dotnet --version) -ne (Get-Content "$repo\global.json" -Raw | ConvertFrom-Json).sdk.version) {
+    throw 'Install the SDK pinned in global.json and run from the repository root.'
+}
 $results = [ordered]@{}
 $evidencePaths = [ordered]@{}
 # Import before anything that calls into the module: the run ID needs it.
@@ -50,7 +54,7 @@ function Write-Head($text) {
 # ---- build once, so a compile error fails fast -------------------------
 
 Write-Head 'Build'
-& $dotnet build "$repo\VaultDrop.sln" --nologo -v q | Out-Null
+& $dotnet build "$repo\VaultDrop.sln" --nologo -v minimal -p:RestoreLockedMode=true
 if ($LASTEXITCODE -ne 0) { Write-Host 'Build failed.' -ForegroundColor Red; exit 1 }
 Write-Host 'ok' -ForegroundColor Green
 
@@ -60,6 +64,8 @@ Write-Host 'ok' -ForegroundColor Green
 # rather than issue a receipt nobody should trust.
 
 Write-Head 'Gate self-tests'
+& $dotnet "$repo\tests\VaultDrop.SmokeTest\bin\Debug\net10.0\VaultDrop.SmokeTest.dll" --self-test
+if ($LASTEXITCODE -ne 0) { throw 'Smoke cleanup self-test failed.' }
 foreach ($selfTest in @('TestReceipt.SelfTest.ps1', 'BuildReleaseGate.SelfTest.ps1', 'ReleaseNotices.SelfTest.ps1')) {
     $selfTestPath = Join-Path $repo "tests\$selfTest"
     & $selfTestPath
@@ -72,20 +78,21 @@ foreach ($selfTest in @('TestReceipt.SelfTest.ps1', 'BuildReleaseGate.SelfTest.p
 # ---- 1: unit tests ------------------------------------------------------
 
 Write-Head 'Layer 1: unit tests'
-$unit = & $dotnet test "$repo\VaultDrop.sln" --nologo -v normal 2>&1
+$unit = & $dotnet test --solution "$repo\VaultDrop.sln" --no-build --no-restore 2>&1
 $unitExitCode = $LASTEXITCODE
 $unitLog = Join-Path $evidenceDir 'unit-tests.log'
 $unit | Set-Content -LiteralPath $unitLog -Encoding utf8
 $evidencePaths['Unit tests'] = $unitLog
 $unitLine = $unit | Where-Object { $_ -match 'Passed!|Failed!' } | Select-Object -Last 1
 Write-Host ($unitLine -join "`n")
-$results['Unit tests'] = if ($unitExitCode -eq 0 -and $unitLine -match 'Passed!') { 'pass' } else { 'FAIL' }
+$results['Unit tests'] = if ($unitExitCode -eq 0 -and $unitLine -match 'Test run summary: Passed!' -and
+    ($unit -match '^\s*succeeded:\s+[1-9]\d*\s*$') -and ($unit -match '^\s*skipped:\s+0\s*$')) { 'pass' } else { 'FAIL' }
 
 # ---- 2: UI cases --------------------------------------------------------
 
 Write-Head 'Layer 2: UI cases against the real windows'
 $uiDir = Join-Path $evidenceDir 'ui'
-$uiExe = "$repo\tests\VaultDrop.UiTests\bin\Debug\net8.0-windows\VaultDrop.UiTests.exe"
+$uiExe = "$repo\tests\VaultDrop.UiTests\bin\Debug\net10.0-windows\VaultDrop.UiTests.exe"
 $uiLog = Join-Path $uiDir 'ui-tests.log'
 $uiCrash = Join-Path $uiDir 'crash.txt'
 New-Item -ItemType Directory -Path $uiDir -Force | Out-Null
@@ -117,7 +124,7 @@ $evidencePaths['UI cases'] = $uiLog
 
 Write-Head 'Layer 3: visual render and font check'
 $shotDir = Join-Path $evidenceDir 'visual'
-$previewExe = "$repo\tests\VaultDrop.Preview\bin\Debug\net8.0-windows\VaultDrop.Preview.exe"
+$previewExe = "$repo\tests\VaultDrop.Preview\bin\Debug\net10.0-windows\VaultDrop.Preview.exe"
 $previewLog = Join-Path $shotDir 'preview.log'
 $previewError = Join-Path $shotDir 'preview-error.txt'
 New-Item -ItemType Directory -Path $shotDir -Force | Out-Null
@@ -166,7 +173,7 @@ if ($SkipSmoke) {
     $smokeEvidence = Join-Path $smokeEvidenceDir 'smoke.log'
     New-Item -ItemType Directory -Path $smokeDir -Force | Out-Null
     New-Item -ItemType Directory -Path $smokeEvidenceDir -Force | Out-Null
-    $smokeDll = "$repo\tests\VaultDrop.SmokeTest\bin\Debug\net8.0\VaultDrop.SmokeTest.dll"
+    $smokeDll = "$repo\tests\VaultDrop.SmokeTest\bin\Debug\net10.0\VaultDrop.SmokeTest.dll"
     $started = Get-Date
     try {
         $smokeArguments = @(
@@ -174,7 +181,9 @@ if ($SkipSmoke) {
             '--work-dir',
             ('"' + $smokeDir + '"')
         )
-        $smokeProcess = Start-Process $dotnet -ArgumentList $smokeArguments `
+        $systemHost = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
+        $smokeHost = if (Test-Path $systemHost -PathType Leaf) { $systemHost } else { $dotnet }
+        $smokeProcess = Start-Process $smokeHost -ArgumentList $smokeArguments `
             -WorkingDirectory $repo -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop
         $smokeProcess.WaitForExit()
         if ((Test-Path $smokeLog) -and (Get-Item $smokeLog).LastWriteTime -gt $started) {

@@ -220,7 +220,7 @@ async Task RunSmokeBodyAsync()
         recoveryPassword = created.RecoveryPassword;
         originalPasswordProtectorId = created.DeviceProtectorId ?? "";
         if (string.IsNullOrWhiteSpace(recoveryPassword) || !recoveryPassword.Contains('-'))
-            throw new Exception($"recovery password looks wrong: '{recoveryPassword}'");
+            throw new Exception("BitLocker returned an unexpected recovery password format.");
         if (!Guid.TryParseExact(originalPasswordProtectorId, "B", out _))
             throw new Exception("BitLocker did not return the first device protector ID");
         Log($"      recovery key format OK ({recoveryPassword.Length} chars)");

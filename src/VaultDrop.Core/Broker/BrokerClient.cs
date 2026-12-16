@@ -59,6 +59,9 @@ public sealed class BrokerClient : IVaultBrokerClient
     public async Task PingAsync(CancellationToken cancellationToken = default) =>
         _ = await SendAsync(newRequest: New(BrokerCommands.Ping), cancellationToken).ConfigureAwait(false);
 
+    public async Task<string?> ReadBuildAsync(CancellationToken cancellationToken = default) =>
+        (await SendAsync(New(BrokerCommands.Ping), cancellationToken).ConfigureAwait(false)).Message;
+
     public async Task<VaultStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
         Require((await SendAsync(New(BrokerCommands.Status), cancellationToken).ConfigureAwait(false)).Status, "status");
 

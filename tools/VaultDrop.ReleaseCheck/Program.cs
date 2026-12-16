@@ -4,7 +4,7 @@
 // the build produced.
 //
 // This lives in .NET rather than in build-release.ps1 because Windows
-// PowerShell 5.1 runs on .NET Framework and cannot load a .NET 8 assembly to
+// PowerShell 5.1 runs on .NET Framework and cannot load a .NET 10 assembly to
 // read its metadata. Running the check on the same runtime as the artefact is
 // also simply the right place for it.
 using System.IO;

@@ -12,7 +12,7 @@ using VaultDrop.Core.Broker;
 
 namespace VaultDrop.Setup;
 
-internal static class Program
+internal static partial class Program
 {
     private const string BrokerResourceName = "VaultDrop.Setup.Payload.VaultDrop.Broker.exe";
     private const string BrokerHashMetadataKey = "VaultDrop.EmbeddedBroker.SHA256";
@@ -32,7 +32,10 @@ internal static class Program
     {
         try
         {
-            if (args.Length == 0 || !string.Equals(args[0], "install", StringComparison.OrdinalIgnoreCase))
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            if (args.Length == 0 || args is ["uninstall"])
+                return Maintain(args.Length != 0);
+            if (!string.Equals(args[0], "install", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Setup was not given a supported command.");
 
             var values = ParseArguments(args.Skip(1).ToArray());
@@ -56,7 +59,7 @@ internal static class Program
         catch (Exception ex)
         {
             System.Windows.Forms.MessageBox.Show(
-                $"VaultDrop could not install its local unlock service.\n\n{ex.Message}",
+                $"VaultDrop could not finish setup.\n\n{ex.Message}",
                 "VaultDrop setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
@@ -93,8 +96,17 @@ internal static class Program
         using var programLock = SecureInstallPath.LockDirectory(programDirectory);
         using var dataLock = SecureInstallPath.LockDirectory(dataDirectory);
 
-        var serviceExists = ServiceController.GetServices()
-            .Any(service => string.Equals(service.ServiceName, BrokerEndpoint.ServiceName, StringComparison.Ordinal));
+        using var exclusive = MaintenanceLock(dataDirectory);
+        var installed = LoadBuild(dataDirectory);
+        if (File.Exists(Path.Combine(dataDirectory, "maintenance.json")) || installed == null
+            || installed.Number != ProductBuild.Number || installed.BrokerHash != expectedBrokerHash.ToUpperInvariant())
+            throw new InvalidOperationException("Run the matching VaultDrop installer before setting up a vault.");
+        ValidatePrivilegedFile(installedExe);
+        if (InstallTransaction.Hash(installedExe) != installed.BrokerHash)
+            throw new InvalidOperationException("Run the VaultDrop installer to repair the unlock service.");
+        bool serviceExists = CheckService(installedExe);
+        if (serviceExists && !File.Exists(settingsPath))
+            throw new InvalidOperationException("The existing service has no settings. Setup stopped to protect your vault.");
 
         if (File.Exists(settingsPath))
         {
@@ -107,7 +119,7 @@ internal static class Program
                 && string.Equals(existing.VolumeRelativePath, requested.VolumeRelativePath,
                     StringComparison.OrdinalIgnoreCase);
             var sameOwnerAndVault = string.Equals(existing.OwnerSid, requested.OwnerSid, StringComparison.Ordinal)
-                && (samePath || sameVolumeIdentity);
+                && (sameVolumeIdentity || (existing.VolumeGuidPath is null && samePath));
             if (!sameOwnerAndVault)
                 throw new InvalidOperationException(
                     "A different VaultDrop owner or vault is already enrolled. Existing security data was left untouched.");
@@ -115,35 +127,36 @@ internal static class Program
                 && !string.Equals(existing.HelloPublicKeyBase64, requested.HelloPublicKeyBase64, StringComparison.Ordinal))
                 throw new InvalidOperationException(
                     "This vault already has a different Windows Hello key. Use the recovery-key re-enrolment route.");
-            requested = existing.WrappedSecretBase64 is null
-                ? existing with
-                {
-                    VhdPath = requested.VhdPath,
-                    VolumeGuidPath = requested.VolumeGuidPath,
-                    VolumeRelativePath = requested.VolumeRelativePath,
-                    HelloPublicKeyBase64 = requested.HelloPublicKeyBase64,
-                }
-                : existing;
-        }
-
-        var candidate = installedExe + ".candidate-" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16);
-        try
-        {
-            using (var resource = assembly.GetManifestResourceStream(BrokerResourceName)
-                   ?? throw new InvalidOperationException("This Setup build is missing its embedded Broker payload."))
-                EmbeddedPayload.ExtractVerified(resource, candidate, expectedBrokerHash);
-            ProtectFile(candidate);
+            if (existing.WrappedSecretBase64 != null || existing.Provisioning
+                || existing.PendingRecoveryBase64 != null || existing.PendingReenrolSecretBase64 != null)
+                throw new InvalidOperationException("This PC is already enrolled. Use Recovery or repair the installation.");
             if (serviceExists) StopService();
-            SecureInstallPath.EnsureNoReparsePoints(installedExe);
-            File.Move(candidate, installedExe, overwrite: true);
-            ValidatePrivilegedFile(installedExe);
-            WriteSettings(settingsPath, requested);
-        }
-        finally
-        {
-            if (File.Exists(candidate)) File.Delete(candidate);
+            requested = existing with
+            {
+                VhdPath = requested.VhdPath,
+                VolumeGuidPath = requested.VolumeGuidPath,
+                VolumeRelativePath = requested.VolumeRelativePath,
+                HelloPublicKeyBase64 = requested.HelloPublicKeyBase64,
+            };
         }
 
+        // Only an empty, unprovisioned enrolment can be initialised here.
+        // This command can never replace the installed service executable.
+        WriteSettings(settingsPath, requested);
+        try { StartBroker(installedExe, serviceExists); }
+        catch
+        {
+            if (!serviceExists && CheckService(installedExe))
+            {
+                StopService();
+                RunSc("delete", BrokerEndpoint.ServiceName);
+            }
+            throw;
+        }
+    }
+
+    private static void StartBroker(string installedExe, bool serviceExists)
+    {
         if (!serviceExists)
         {
             RunSc("create", BrokerEndpoint.ServiceName,
@@ -151,11 +164,6 @@ internal static class Program
                 "obj=", "LocalSystem", "DisplayName=", "VaultDrop Unlock Broker");
             RunSc("description", BrokerEndpoint.ServiceName,
                 "Unlocks the local VaultDrop BitLocker vault after Windows Hello approval.");
-        }
-        else
-        {
-            RunSc("config", BrokerEndpoint.ServiceName,
-                "binPath=", Quote(installedExe), "start=", "auto", "obj=", "LocalSystem");
         }
         RunSc("failure", BrokerEndpoint.ServiceName,
             "reset=", "86400", "actions=", "restart/5000/restart/15000/none/0");

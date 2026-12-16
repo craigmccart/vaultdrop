@@ -42,7 +42,7 @@ public sealed class BrokerRequestDispatcher(BrokerCoordinator coordinator, Actio
             return request.Command switch
             {
                 BrokerCommands.Ping => NoArguments(request,
-                    () => Task.FromResult(BrokerResponse.Ok(requestId))),
+                    () => Task.FromResult(BrokerResponse.Ok(requestId) with { Message = ProductBuild.ProtocolIdentity })),
                 BrokerCommands.Status => await NoArgumentsAsync(request, async () =>
                     BrokerResponse.Ok(requestId, status: await coordinator.GetStatusAsync(effectiveCancellation))),
                 BrokerCommands.BeginCreate => NoArguments(request, () => Task.FromResult(

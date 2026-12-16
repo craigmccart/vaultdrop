@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -20,7 +20,7 @@
     <ProjectReference Include="..\VaultDrop.Broker\VaultDrop.Broker.csproj"
                       ReferenceOutputAssembly="false"
                       Private="false" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
   </ItemGroup>
 
   <!-- Publish one reviewed Broker executable, embed only that file, and bind its
@@ -33,7 +33,7 @@
   <Target Name="PrepareEmbeddedBrokerPayload"
           BeforeTargets="AssignTargetPaths"
           Condition="'$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="..\VaultDrop.Broker\VaultDrop.Broker.csproj"
+    <MSBuild Condition="'$(InstallerPayloadRoot)' == ''" Projects="..\VaultDrop.Broker\VaultDrop.Broker.csproj"
              Targets="Publish"
              BuildInParallel="false"
              Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;NoRestore=true;PublishDir=$(EmbeddedBrokerPublishDir)" />
@@ -49,6 +49,26 @@
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
         <_Parameter1>VaultDrop.EmbeddedBroker.SHA256</_Parameter1>
         <_Parameter2>@(_EmbeddedBrokerWithHash->'%(FileHash)')</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+  <!-- Second, isolated pass only. Reuse the independently verified broker. -->
+  <Target Name="EmbedInstallerFiles" BeforeTargets="AssignTargetPaths"
+          Condition="'$(InstallerPayloadRoot)' != ''">
+    <ItemGroup>
+      <_Package Include="$(InstallerPayloadRoot)\VaultDrop.exe" Kind="Desktop" />
+      <_Package Include="$(InstallerPayloadRoot)\VaultDrop.Setup.exe" Kind="Uninstaller" />
+      <_Package Include="$(InstallerPayloadRoot)\ThirdPartyNotices.txt" Kind="Notices" />
+    </ItemGroup>
+    <GetFileHash Files="@(_Package)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_Hashed" />
+    </GetFileHash>
+    <ItemGroup>
+      <EmbeddedResource Include="@(_Hashed)" LogicalName="VaultDrop.Install.%(_Hashed.Kind)" />
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>VaultDrop.%(_Hashed.Kind).SHA256</_Parameter1>
+        <_Parameter2>%(_Hashed.FileHash)</_Parameter2>
       </AssemblyAttribute>
     </ItemGroup>
   </Target>

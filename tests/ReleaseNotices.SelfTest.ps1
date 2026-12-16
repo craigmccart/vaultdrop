@@ -26,7 +26,7 @@ try {
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
         Copy-Item -LiteralPath $sourceFile -Destination $destination
     }
-    $missingNotice = Join-Path $fixture 'LICENSES\CsWinRT-8649ee3e-LICENSE.txt'
+    $missingNotice = Join-Path $fixture 'LICENSES\CsWinRT-ff5227a4-LICENSE.txt'
     Remove-Item -LiteralPath $missingNotice
     $rejected = $false
     try { & $generator -RepositoryRoot $fixture | Out-Null }

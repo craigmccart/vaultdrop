@@ -322,7 +322,8 @@ internal sealed class HelloSlotMarkerStore
 [SupportedOSPlatform("windows10.0.10240")]
 internal sealed class WindowsHelloPlatform : IWindowsHelloPlatform
 {
-    public async Task<bool> IsSupportedAsync() => await KeyCredentialManager.IsSupportedAsync();
+    public async Task<bool> IsSupportedAsync() =>
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100) && await KeyCredentialManager.IsSupportedAsync();
 
     public async Task<byte[]?> TryGetPublicKeyAsync(string credentialName)
     {
@@ -334,6 +335,8 @@ internal sealed class WindowsHelloPlatform : IWindowsHelloPlatform
 
     public async Task<byte[]> CreateOrReplaceAsync(Window owner, string credentialName)
     {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100))
+            throw new WindowsHelloException("Windows Hello requires Windows 11 version 24H2 or later.");
         var result = await KeyCredentialManager.RequestCreateForWindowAsync(GetWindowId(owner),
             credentialName, KeyCredentialCreationOption.ReplaceExisting);
         if (result.Status != KeyCredentialStatus.Success || result.Credential is null)
@@ -349,6 +352,8 @@ internal sealed class WindowsHelloPlatform : IWindowsHelloPlatform
                 "The enrolled Windows Hello key is unavailable. Use the recovery key to regain access and re-enrol Hello.");
 
         var buffer = CryptographicBuffer.CreateFromByteArray(payload);
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26100))
+            throw new WindowsHelloException("Windows Hello requires Windows 11 version 24H2 or later.");
         var result = await open.Credential.RequestSignForWindowAsync(GetWindowId(owner), buffer);
         if (result.Status == KeyCredentialStatus.UserCanceled) return null;
         if (result.Status != KeyCredentialStatus.Success || result.Result is null)

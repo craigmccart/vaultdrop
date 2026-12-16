@@ -17,6 +17,7 @@ public partial class SettingsWindow : Window
         MoveDefault.IsChecked = config.MoveInsteadOfCopy;
         TrayToggle.IsChecked = config.MinimiseToTray;
         VaultPathText.Text = config.VhdPath;
+        AboutText.Text = $"VaultDrop {Core.Broker.ProductBuild.Label}  /  x64";
         UpdateLabel();
     }
 
